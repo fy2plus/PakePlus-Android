@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>答案 T/F 转换工具</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --line: #e2e5ea;
+    --text: #1f2430;
+    --text-sub: #5b6472;
+    --accent: #2563d8;
+    --accent-soft: #e8f0fe;
+    --ok: #1a7f4b;
+    --warn: #b4431f;
+    --warn-soft: #fdeee8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    padding: 20px 16px 48px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+
+  header.head { margin-bottom: 18px; }
+  header.head h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: .2px; }
+  header.head p { margin: 0; color: var(--text-sub); font-size: 14px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 15px; margin: 0 0 12px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .step {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 700;
+  }
+
+  /* 选项设置行 */
+  .opts {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+    margin-bottom: 12px;
+  }
+  .opts label { font-size: 14px; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; }
+  .opts select {
+    font-size: 15px; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: #fff; color: var(--text); min-width: 80px;
+  }
+  .opts .hint { color: var(--text-sub); font-size: 13px; }
+
+  textarea#input {
+    width: 100%; min-height: 180px; resize: vertical;
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 14px; line-height: 1.7; color: var(--text);
+  }
+  textarea#input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .file-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .file-row input[type="file"] { font-size: 13px; color: var(--text-sub); }
+
+  /* 按钮 */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button {
+    font-size: 14px; font-weight: 600; padding: 9px 16px;
+    border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s, border-color .15s;
+  }
+  button svg { width: 15px; height: 15px; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: #1d53bd; }
+  button.ghost { background: #fff; color: var(--text); border-color: var(--line); }
+  button.ghost:hover { background: #f2f4f7; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* 统计与提示 */
+  .meta { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 12px; font-size: 14px; color: var(--text-sub); }
+  .meta strong { color: var(--text); }
+  .alert {
+    background: var(--warn-soft); color: var(--warn);
+    border: 1px solid #f3cdc0; border-radius: 8px;
+    padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px;
+    white-space: pre-line;
+  }
+
+  /* 结果表格 */
+  .table-box { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 14px; }
+  col.c-no { width: 18%; } col.c-src { width: 32%; } col.c-res { width: 50%; }
+  th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; word-break: break-all; }
+  th { background: #f7f8fa; font-weight: 600; color: var(--text-sub); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  td.res { font-family: ui-monospace, "SF Mono", Consolas, monospace; letter-spacing: 1px; font-weight: 600; }
+  td.res .T { color: var(--ok); }
+  td.res .F { color: #8a93a3; }
+  tr.bad td { background: var(--warn-soft); }
+  tr.bad td.res { color: var(--warn); }
+  .empty-state { color: var(--text-sub); text-align: center; padding: 28px 12px; font-size: 14px; }
+
+  footer.note { margin-top: 16px; color: var(--text-sub); font-size: 13px; }
+  footer.note code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 600px) {
+    body { padding: 14px 10px 40px; }
+    .card { padding: 14px; }
+    .opts { gap: 10px; }
+    button { flex: 1 1 auto; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <h1>答案 T/F 转换工具</h1>
+    <p>粘贴或上传题号与 A/B/C/D 答案表，一键把字母答案转换为 T/F 串（如 A → TFFF，ACD → TFTT），可直接复制或导出 Excel。</p>
+  </header>
+
+  <!-- ===== 输入 ===== -->
+  <section class="card">
+    <h2><span class="step">1</span>录入原始答案</h2>
+
+    <div class="opts">
+      <label>选项数量
+        <select id="optCount">
+          <option value="2">2（A B）</option>
+          <option value="3">3（A B C）</option>
+          <option value="4" selected>4（A B C D）</option>
+          <option value="5">5（A B C D E）</option>
+        </select>
+      </label>
+      <span class="hint">支持从 Excel 直接粘贴（Tab 分隔）或 CSV / 纯文本；每行一道题，包含题号与答案即可。</span>
+    </div>
+
+    <textarea id="input" placeholder="示例（可直接粘贴）：&#10;1&#9;A&#10;2&#9;ACD&#10;3&#9;B&#10;4&#9;D&#10;5&#9;ABC"></textarea>
+
+    <div class="file-row">
+      <input type="file" id="fileInput" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
+      <button type="button" class="ghost" id="pickFileBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        上传表格文件
+      </button>
+      <button type="button" class="ghost" id="sampleBtn">填入示例</button>
+      <button type="button" class="ghost" id="clearBtn">清空</button>
+    </div>
+  </section>
+
+  <!-- ===== 转换与导出 ===== -->
+  <section class="card">
+    <h2><span class="step">2</span>转换并导出</h2>
+    <div class="btn-row">
+      <button type="button" class="primary" id="convertBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        一键转换为 T/F
+      </button>
+      <button type="button" class="ghost" id="copyBtn" disabled>复制结果（粘贴到 Excel）</button>
+      <button type="button" class="ghost" id="csvBtn" disabled>导出 CSV</button>
+      <button type="button" class="ghost" id="xlsxBtn" disabled>导出 Excel（.xlsx）</button>
+    </div>
+  </section>
+
+  <!-- ===== 结果 ===== -->
+  <section class="card" id="resultCard" hidden>
+    <h2><span class="step">3</span>转换结果</h2>
+    <div class="meta">
+      <span>共 <strong id="metaTotal">0</strong> 题</span>
+      <span>成功 <strong id="metaOk">0</strong> 题</span>
+      <span>异常 <strong id="metaBad">0</strong> 题</span>
+    </div>
+    <div class="alert" id="warnBox" hidden></div>
+    <div class="table-box">
+      <table>
+        <colgroup><col class="c-no"><col class="c-src"><col class="c-res"></colgroup>
+        <thead><tr><th>题号</th><th>原答案</th><th>转换结果</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="note">
+    转换规则：按选项顺序逐位判断，选中记 <code>T</code>，未选中记 <code>F</code>。
+    例：4 选项下 <code>A</code> → <code>TFFF</code>，<code>ACD</code> → <code>TFTT</code>，<code>B</code> → <code>FTFF</code>。
+    多选答案中的空格、逗号、顿号、斜杠等分隔符会自动忽略。
+  </footer>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var inputEl = $('input'), optCountEl = $('optCount'), fileInput = $('fileInput');
+  var resultCard = $('resultCard'), resultBody = $('resultBody'), warnBox = $('warnBox');
+  var copyBtn = $('copyBtn'), csvBtn = $('csvBtn'), xlsxBtn = $('xlsxBtn');
+
+  var rows = [];   // { no, raw, letters:[], res, bad, reason }
+  var lastRawText = '';
+
+  // ---------- 解析 ----------
+  function optionLetters(n) {
+    var arr = [];
+    for (var i = 0; i < n; i++) arr.push(String.fromCharCode(65 + i));
+    return arr;
+  }
+
+  // 拆分一行：优先 Tab，其次逗号/顿号/分号/竖线；空格分隔的“题号 答案”走正则整体解析
+  function splitLine(line) {
+    if (/\t/.test(line)) return line.split('\t');
+    return line.split(/[,，、;；|]/).map(function (s) { return s.trim(); });
+  }
+
+  // 在一个字段文本里提取选项字母
+  function extractLetters(text, validSet) {
+    var up = (text || '').toUpperCase();
+    var out = [];
+    for (var i = 0; i < up.length; i++) {
+      var ch = up[i];
+      if (validSet[ch] && out.indexOf(ch) === -1) out.push(ch);
+    }
+    return out;
+  }
+
+  function detectAnswerCol(fieldsList, validSet) {
+    // 只统计真正按分隔符拆出多列的行，避免单字段整行干扰列定位
+    var colHits = {};
+    fieldsList.forEach(function (fields) {
+      if (fields.length <= 1) return;
+      fields.forEach(function (f, idx) {
+        var letters = extractLetters(f, validSet);
+        var clean = f.replace(/[^A-Za-z]/g, '');
+        if (letters.length > 0 && clean.length <= 6) {
+          colHits[idx] = (colHits[idx] || 0) + 1;
+        }
+      });
+    });
+    var best = -1, bestCount = 0;
+    Object.keys(colHits).forEach(function (k) {
+      var v = colHits[k];
+      if (v > bestCount) { bestCount = v; best = Number(k); }
+    });
+    return best;
+  }
+
+  function parseText(text, optCount) {
+    var valid = {};
+    optionLetters(optCount).forEach(function (l) { valid[l] = true; });
+
+    var lines = text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var fieldsList = lines.map(splitLine);
+
+    // 若每行只有一列，把整行视为“题号 答案”的组合，用正则拆出尾部字母
+    var singleCol = fieldsList.every(function (f) { return f.length <= 1; });
+    var ansCol = singleCol ? -1 : detectAnswerCol(fieldsList, valid);
+
+    var result = [];
+    lines.forEach(function (line, i) {
+      var fields = fieldsList[i];
+      var no, raw, letters = [], bad = false, reason = '';
+
+      if (singleCol) {
+        // 形如 "1 A" / "1、ACD" / "1. ACD" / "题目1 A"
+        var m = line.match(/^(.*?)[\s,，、.．:：]*([A-Za-z][A-Za-z,，、\s/／]*)$/);
+        if (m) {
+          no = m[1].trim();
+          raw = m[2].trim();
+        } else {
+          no = line; raw = '';
+        }
+        letters = extractLetters(raw, valid);
+      } else {
+        if (ansCol < 0) {
+          bad = true; reason = '未识别到答案列';
+          no = fields[0] || ('第' + (i + 1) + '行');
+          raw = line;
+        } else {
+          var ansField = fields[ansCol] || '';
+          var noField = fields.filter(function (_, idx) { return idx !== ansCol; }).filter(Boolean)[0];
+          no = noField || ('第' + (i + 1) + '行');
+          raw = ansField.trim();
+          letters = extractLetters(ansField, valid);
+          // 该行在答案列取不到字母时，回退到整行尾部正则提取（如 “1. A” 未按分隔符拆列）
+          if (letters.length === 0) {
+            var m2 = line.match(/^(.*?)[\s,，、.．:：|]*([A-Za-z][A-Za-z,，、\s/／]*)$/);
+            if (m2) {
+              raw = m2[2].trim();
+              no = m2[1].trim() || no;
+              letters = extractLetters(raw, valid);
+            }
+          }
+        }
+      }
+
+      // 校验
+      var anyLetter = (raw.toUpperCase().match(/[A-Z]/g) || []);
+      if (letters.length === 0) {
+        bad = true; reason = anyLetter.length ? '答案字母超出当前选项范围' : '未识别到答案';
+      } else {
+        var up = raw.toUpperCase();
+        var outOfRange = anyLetter.filter(function (l) { return !valid[l]; });
+        if (outOfRange.length > 0) {
+          bad = true; reason = '含超出选项范围的字母：' + outOfRange.join('');
+        }
+      }
+
+      var res = optionLetters(optCount).map(function (l) {
+        return letters.indexOf(l) >= 0 ? 'T' : 'F';
+      }).join('');
+
+      result.push({ no: no, raw: raw, letters: letters, res: res, bad: bad, reason: reason });
+    });
+    return result;
+  }
+
+  // ---------- 渲染 ----------
+  function render() {
+    var ok = rows.filter(function (r) { return !r.bad; });
+    var bad = rows.filter(function (r) { return r.bad; });
+
+    $('metaTotal').textContent = rows.length;
+    $('metaOk').textContent = ok.length;
+    $('metaBad').textContent = bad.length;
+
+    resultBody.innerHTML = '';
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      if (r.bad) tr.className = 'bad';
+
+      var tdNo = document.createElement('td'); tdNo.textContent = r.no;
+      var tdSrc = document.createElement('td'); tdSrc.textContent = r.raw || '—';
+      var tdRes = document.createElement('td'); tdRes.className = 'res';
+      if (r.bad) {
+        tdRes.textContent = r.reason;
+      } else {
+        tdRes.innerHTML = '';
+        r.res.split('').forEach(function (ch) {
+          var span = document.createElement('span');
+          span.className = ch;
+          span.textContent = ch;
+          tdRes.appendChild(span);
+        });
+      }
+      tr.appendChild(tdNo); tr.appendChild(tdSrc); tr.appendChild(tdRes);
+      resultBody.appendChild(tr);
+    });
+
+    if (bad.length > 0) {
+      warnBox.hidden = false;
+      warnBox.textContent = '以下行未能正常转换，请检查题号与答案格式，或调整选项数量：\n' +
+        bad.map(function (r) { return '· ' + r.no + '：' + r.reason + (r.raw ? '（原内容：' + r.raw + '）' : ''); }).join('\n');
+    } else {
+      warnBox.hidden = true;
+    }
+
+    var hasResult = rows.length > 0;
+    resultCard.hidden = !hasResult;
+    copyBtn.disabled = !hasResult;
+    csvBtn.disabled = !hasResult;
+    xlsxBtn.disabled = !hasResult;
+  }
+
+  // ---------- 导出数据 ----------
+  function tsvRows(withSource) {
+    var head = withSource ? ['题号', '原答案', '转换结果'] : ['题号', '转换结果'];
+    var lines = [head.join('\t')];
+    rows.forEach(function (r) {
+      if (r.bad) return;
+      if (withSource) lines.push([r.no, r.raw, r.res].join('\t'));
+      else lines.push([r.no, r.res].join('\t'));
+    });
+    return lines.join('\n');
+  }
+
+  function downloadBlob(content, mime, filename) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+
+  // ---------- 事件 ----------
+  $('convertBtn').addEventListener('click', function () {
+    lastRawText = inputEl.value;
+    rows = parseText(lastRawText, Number(optCountEl.value));
+    render();
+  });
+
+  $('pickFileBtn').addEventListener('click', function () { fileInput.click(); });
+
+  $('sampleBtn').addEventListener('click', function () {
+    inputEl.value = [
+      '1\tA', '2\tACD', '3\tB', '4\tD', '5\tABC',
+      '6\tBCD', '7\tC', '8\tABD', '9\tA', '10\tABCD'
+    ].join('\n');
+  });
+
+  $('clearBtn').addEventListener('click', function () {
+    inputEl.value = ''; rows = []; render();
+  });
+
+  copyBtn.addEventListener('click', function () {
+    var text = tsvRows(true);
+    navigator.clipboard.writeText(text).then(function () {
+      copyBtn.textContent = '已复制，可粘贴到 Excel';
+      setTimeout(function () { copyBtn.textContent = '复制结果（粘贴到 Excel）'; }, 1600);
+    }, function () {
+      // 兼容降级
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      copyBtn.textContent = '已复制，可粘贴到 Excel';
+      setTimeout(function () { copyBtn.textContent = '复制结果（粘贴到 Excel）'; }, 1600);
+    });
+  });
+
+  csvBtn.addEventListener('click', function () {
+    // UTF-8 BOM，Excel 打开不乱码
+    var csv = '\uFEFF' + tsvRows(true).replace(/\t/g, ',');
+    downloadBlob(csv, 'text/csv;charset=utf-8', '答案转换结果.csv');
+  });
+
+  xlsxBtn.addEventListener('click', function () {
+    if (typeof XLSX === 'undefined') { alert('Excel 组件加载失败，请检查网络后重试；可先使用 CSV 导出。'); return; }
+    var data = [['题号', '原答案', '转换结果']];
+    rows.forEach(function (r) { if (!r.bad) data.push([r.no, r.raw, r.res]); });
+    var ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 14 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '答案转换');
+    XLSX.writeFile(wb, '答案转换结果.xlsx');
+  });
+
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files[0];
+    if (!file) return;
+    var ext = file.name.split('.').pop().toLowerCase();
+
+    if (ext === 'xlsx' || ext === 'xls') {
+      if (typeof XLSX === 'undefined') { alert('Excel 组件加载失败，请检查网络后重试。'); return; }
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var arr = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        var text = arr.map(function (row) { return row.join('\t'); }).join('\n');
+        inputEl.value = text;
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      var reader2 = new FileReader();
+      reader2.onload = function (e) { inputEl.value = e.target.result; };
+      reader2.readAsText(file, 'UTF-8');
+    }
+    fileInput.value = '';
+  });
+
+  optCountEl.addEventListener('change', function () {
+    if (rows.length > 0) { rows = parseText(inputEl.value, Number(optCountEl.value)); render(); }
+  });
+})();
+</script>
+</body>
+</html>
